@@ -22,6 +22,12 @@ export class Game {
         this.isBombMode = false;
         this.isInvisibleMode = false;
         
+        this.usedItemThisTurn = false;
+        this.pendingEffects = {
+            black: [],
+            white: []
+        };
+        
         this.listeners = {
             onMove: [],
             onItemUsed: [],
@@ -74,6 +80,13 @@ export class Game {
     useSelectedItem() {
         if (this.gameOver) return false;
         if (this.selectedItemIndex < 0) return false;
+        if (this.usedItemThisTurn) {
+            this.emit('onMessage', { 
+                message: '本回合已使用道具，无法再使用', 
+                type: 'warning' 
+            });
+            return false;
+        }
 
         const item = this.currentPlayer.getItem(this.selectedItemIndex);
         if (!item) return false;
@@ -83,50 +96,61 @@ export class Game {
                 this.isBombMode = true;
                 this.selectedItemIndex = -1;
                 this.emit('onMessage', { 
-                    message: '炸弹模式：请点击要移除的棋子', 
+                    message: '炸弹模式：请点击要移除的棋子（移除后本回合结束）', 
                     type: 'info' 
                 });
                 this.emit('onItemUsed', { item, player: this.currentPlayer });
                 return true;
 
             case ItemType.DOUBLE_DROP:
-                this.isDoubleDropMode = true;
-                this.doubleDropFirstPiece = null;
+                this.pendingEffects[this.currentPlayer.color].push({
+                    type: 'doubleDrop',
+                    item: item
+                });
                 this.currentPlayer.removeItem(this.selectedItemIndex);
                 this.selectedItemIndex = -1;
+                this.usedItemThisTurn = true;
                 this.emit('onMessage', { 
-                    message: '双落模式：本回合可以连续下两个棋子', 
+                    message: '双落已准备，将在你的下一回合生效。本回合无法落子。', 
                     type: 'info' 
                 });
                 this.emit('onItemUsed', { item, player: this.currentPlayer });
                 this.emit('onBoardUpdate', {});
+                setTimeout(() => this.nextTurn(), 500);
                 return true;
 
             case ItemType.INVISIBLE:
-                this.isInvisibleMode = true;
+                this.pendingEffects[this.currentPlayer.color].push({
+                    type: 'invisible',
+                    item: item
+                });
                 this.currentPlayer.removeItem(this.selectedItemIndex);
                 this.selectedItemIndex = -1;
+                this.usedItemThisTurn = true;
                 this.emit('onMessage', { 
-                    message: '隐形棋模式：接下来落子将对对方不可见', 
+                    message: '隐形棋已准备，将在你的下一回合生效。本回合无法落子。', 
                     type: 'info' 
                 });
                 this.emit('onItemUsed', { item, player: this.currentPlayer });
                 this.emit('onBoardUpdate', {});
+                setTimeout(() => this.nextTurn(), 500);
                 return true;
 
             case ItemType.SWAP:
+                this.pendingEffects[this.currentPlayer.color].push({
+                    type: 'swap',
+                    item: item
+                });
                 this.currentPlayer.removeItem(this.selectedItemIndex);
                 this.selectedItemIndex = -1;
-                this.swapPlayers();
+                this.usedItemThisTurn = true;
                 this.emit('onMessage', { 
-                    message: `阵营已交换！现在轮到${this.currentPlayer.name}`, 
+                    message: '交换已准备，将在你的下一回合生效。本回合无法落子。', 
                     type: 'info' 
                 });
                 this.emit('onItemUsed', { item, player: this.currentPlayer });
-                this.emit('onTurnChange', { 
-                    currentPlayer: this.currentPlayer, 
-                    turnCount: this.turnCount 
-                });
+                this.emit('onBoardUpdate', {});
+                setTimeout(() => this.nextTurn(), 500);
                 return true;
         }
 
@@ -154,6 +178,10 @@ export class Game {
     makeMove(row, col) {
         if (this.gameOver) {
             return { success: false, reason: '游戏已结束' };
+        }
+
+        if (this.usedItemThisTurn) {
+            return { success: false, reason: '本回合已使用道具，无法落子' };
         }
 
         if (this.isBombMode) {
@@ -337,10 +365,11 @@ export class Game {
         
         this.isBombMode = false;
         this.selectedItemIndex = -1;
+        this.usedItemThisTurn = true;
 
         const pieceColor = removedPiece === 'black' ? '黑方' : '白方';
         this.emit('onMessage', { 
-            message: `炸弹效果：移除了${pieceColor}在(${row + 1}, ${col + 1})的棋子`, 
+            message: `炸弹效果：移除了${pieceColor}在(${row + 1}, ${col + 1})的棋子。本回合结束。`, 
             type: 'info' 
         });
         this.emit('onMove', { 
@@ -369,6 +398,9 @@ export class Game {
         this.turnCount++;
         this.board.updateBlockedCells(this.turnCount);
         this.selectedItemIndex = -1;
+        this.usedItemThisTurn = false;
+        
+        this.applyPendingEffects();
         
         this.emit('onTurnChange', { 
             currentPlayer: this.currentPlayer, 
@@ -378,6 +410,47 @@ export class Game {
             message: `轮到${this.currentPlayer.name}`, 
             type: 'info' 
         });
+    }
+
+    applyPendingEffects() {
+        const effects = this.pendingEffects[this.currentPlayer.color];
+        if (effects.length === 0) return;
+
+        for (const effect of effects) {
+            switch (effect.type) {
+                case 'doubleDrop':
+                    this.isDoubleDropMode = true;
+                    this.doubleDropFirstPiece = null;
+                    setTimeout(() => {
+                        this.emit('onMessage', { 
+                            message: '双落效果生效！本回合可以连续下两个棋子。', 
+                            type: 'info' 
+                        });
+                    }, 100);
+                    break;
+                case 'invisible':
+                    this.isInvisibleMode = true;
+                    setTimeout(() => {
+                        this.emit('onMessage', { 
+                            message: '隐形棋效果生效！本回合落子将对对方不可见。', 
+                            type: 'info' 
+                        });
+                    }, 100);
+                    break;
+                case 'swap':
+                    this.swapPlayers();
+                    setTimeout(() => {
+                        this.emit('onMessage', { 
+                            message: `交换效果生效！现在你是${this.currentPlayer.name}。`, 
+                            type: 'info' 
+                        });
+                    }, 100);
+                    break;
+            }
+        }
+
+        this.pendingEffects[this.currentPlayer.color] = [];
+        this.emit('onBoardUpdate', {});
     }
 
     skipTurn() {
@@ -402,6 +475,11 @@ export class Game {
         this.doubleDropFirstPiece = null;
         this.isBombMode = false;
         this.isInvisibleMode = false;
+        this.usedItemThisTurn = false;
+        this.pendingEffects = {
+            black: [],
+            white: []
+        };
 
         this.emit('onTurnChange', { 
             currentPlayer: this.currentPlayer, 
@@ -426,7 +504,9 @@ export class Game {
             selectedItemIndex: this.selectedItemIndex,
             isDoubleDropMode: this.isDoubleDropMode,
             isBombMode: this.isBombMode,
-            isInvisibleMode: this.isInvisibleMode
+            isInvisibleMode: this.isInvisibleMode,
+            usedItemThisTurn: this.usedItemThisTurn,
+            pendingEffects: this.pendingEffects
         };
     }
 }

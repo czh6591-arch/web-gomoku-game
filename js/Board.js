@@ -166,7 +166,7 @@ export class Board {
             [1, -1],  [1, 0], [1, 1]
         ];
 
-        const expireTurn = currentTurn + 2;
+        const expireTurn = currentTurn + 3;
 
         for (const [dr, dc] of directions) {
             const newRow = row + dr;
