@@ -356,6 +356,22 @@ export class Game {
         }
 
         const removedPiece = cell.piece;
+        
+        let messages = [];
+        messages.push(`移除了${removedPiece === 'black' ? '黑方' : '白方'}在(${row + 1}, ${col + 1})的棋子`);
+        
+        if (this.board.isSpecialCell(row, col, 'teleport')) {
+            const pairedCell = this.board.getTeleportPair(row, col);
+            if (pairedCell) {
+                const pairedCellData = this.board.getCell(pairedCell.row, pairedCell.col);
+                if (pairedCellData && pairedCellData.piece === removedPiece) {
+                    this.board.removePiece(pairedCell.row, pairedCell.col);
+                    this.itemSystem.onPieceRemoved(pairedCell.row, pairedCell.col);
+                    messages.push(`和配对位置(${pairedCell.row + 1}, ${pairedCell.col + 1})的传送棋子`);
+                }
+            }
+        }
+        
         this.board.removePiece(row, col);
         this.itemSystem.onPieceRemoved(row, col);
         
@@ -367,9 +383,8 @@ export class Game {
         this.selectedItemIndex = -1;
         this.usedItemThisTurn = true;
 
-        const pieceColor = removedPiece === 'black' ? '黑方' : '白方';
         this.emit('onMessage', { 
-            message: `炸弹效果：移除了${pieceColor}在(${row + 1}, ${col + 1})的棋子。本回合结束。`, 
+            message: `炸弹效果：${messages.join('')}。本回合结束。`, 
             type: 'info' 
         });
         this.emit('onMove', { 
