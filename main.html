@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创意五子棋</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="game-container">
+        <div class="board-container">
+            <div class="board-wrapper">
+                <canvas id="board-canvas"></canvas>
+            </div>
+        </div>
+        <div class="side-panel">
+            <div class="panel-section game-info">
+                <h2>游戏信息</h2>
+                <div class="current-player">
+                    <span class="label">当前玩家:</span>
+                    <span id="current-player-name" class="player-name">黑方</span>
+                    <div id="current-player-indicator" class="player-indicator black"></div>
+                </div>
+                <div class="turn-counter">
+                    <span class="label">回合:</span>
+                    <span id="turn-count">1</span>
+                </div>
+            </div>
+            
+            <div class="panel-section items-section">
+                <h2>道具栏</h2>
+                <div class="items-container">
+                    <div id="player1-items" class="player-items">
+                        <h3>黑方道具</h3>
+                        <div class="items-grid" id="black-items-grid">
+                            <div class="item-slot empty"></div>
+                            <div class="item-slot empty"></div>
+                            <div class="item-slot empty"></div>
+                        </div>
+                        <div class="item-counts">
+                            <span>炸弹: <span id="black-bomb-count">0</span></span>
+                            <span>双落: <span id="black-double-count">0</span></span>
+                            <span>隐形棋: <span id="black-invisible-count">0</span></span>
+                            <span>交换: <span id="black-swap-count">0</span></span>
+                        </div>
+                    </div>
+                    <div id="player2-items" class="player-items">
+                        <h3>白方道具</h3>
+                        <div class="items-grid" id="white-items-grid">
+                            <div class="item-slot empty"></div>
+                            <div class="item-slot empty"></div>
+                            <div class="item-slot empty"></div>
+                        </div>
+                        <div class="item-counts">
+                            <span>炸弹: <span id="white-bomb-count">0</span></span>
+                            <span>双落: <span id="white-double-count">0</span></span>
+                            <span>隐形棋: <span id="white-invisible-count">0</span></span>
+                            <span>交换: <span id="white-swap-count">0</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel-section action-section">
+                <h2>操作</h2>
+                <div class="action-buttons">
+                    <button id="btn-use-item" class="action-btn" disabled>使用选中道具</button>
+                    <button id="btn-restart" class="action-btn">重新开始</button>
+                </div>
+            </div>
+            
+            <div class="panel-section legend-section">
+                <h2>格子说明</h2>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <div class="legend-color energy-cell"></div>
+                        <span>能量格 - 落子获得道具</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color block-cell"></div>
+                        <span>封锁格 - 封锁周围8格</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color teleport-cell"></div>
+                        <span>传送格 - 同对位置自动落子</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel-section message-section">
+                <h2>消息</h2>
+                <div id="game-message" class="message-box">游戏开始！请黑方先落子。</div>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
